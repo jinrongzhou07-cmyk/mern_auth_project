@@ -1,0 +1,44 @@
+name: CI / Deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  # 1. GitHub Action: runs on every PR, and again after merge to main
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  # 2 + 3. Deploy on VPS: pull main and restart. Only after a merge to main, never on a PR.
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: deploy-production
+    steps:
+      - uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script_stop: true
+          script: |
+            cd "${{ secrets.VPS_APP_PATH }}"
+            git fetch origin main
+            git reset --hard origin/main
+            cd server
+            npm ci --omit=dev
+            pm2 restart mern-jwt-auth-server --update-env || pm2 start index.js --name mern-jwt-auth-server
