@@ -1,7 +1,9 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || "http://localhost:4000",
+  // Production build is served by the API server itself, so use relative URLs.
+  baseURL: process.env.REACT_APP_API_URL ??
+    (process.env.NODE_ENV === "production" ? "" : "http://localhost:4000"),
   withCredentials: true,
   headers: { "Content-Type": "application/json" }
 });
