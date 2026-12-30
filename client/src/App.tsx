@@ -4,15 +4,16 @@ import api from "./api";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import type { SessionResponse, User } from "./types";
 
 export default function App() {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(true);
 
   const refreshUser = async () => {
     try {
-      const { data } = await api.post("/");
-      setUser(data.status ? { username: data.user, email: data.email } : null);
+      const { data } = await api.post<SessionResponse>("/");
+      setUser(data.status ? { username: data.user ?? "", email: data.email ?? "" } : null);
     } catch {
       setUser(null);
     } finally {

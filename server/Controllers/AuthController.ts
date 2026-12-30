@@ -1,8 +1,9 @@
-const bcrypt = require("bcrypt");
-const User = require("../Models/UserModel");
-const { createSecretToken } = require("../Utils/SecretToken");
+import type { CookieOptions, Request, Response } from "express";
+import bcrypt from "bcrypt";
+import User from "../Models/UserModel";
+import { createSecretToken } from "../Utils/SecretToken";
 
-const cookieOptions = {
+const cookieOptions: CookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
   sameSite: "lax",
@@ -10,7 +11,18 @@ const cookieOptions = {
   path: "/"
 };
 
-module.exports.Signup = async (req, res) => {
+interface SignupBody {
+  username?: string;
+  email?: string;
+  password?: string;
+}
+
+interface LoginBody {
+  email?: string;
+  password?: string;
+}
+
+export const Signup = async (req: Request<{}, unknown, SignupBody>, res: Response) => {
   try {
     const { username, email, password } = req.body;
     if (!username || !email || !password) {
@@ -29,13 +41,12 @@ module.exports.Signup = async (req, res) => {
     res.cookie("token", token, cookieOptions);
     return res.status(201).json({ success: true, message: "User registered successfully.", user: { username: user.username, email: user.email } });
   } catch (error) {
-       
     console.error("Signup error:", error);
     return res.status(500).json({ success: false, message: "Unable to register user." });
   }
 };
 
-module.exports.Login = async (req, res) => {
+export const Login = async (req: Request<{}, unknown, LoginBody>, res: Response) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) return res.status(400).json({ success: false, message: "Email and password are required." });
@@ -52,7 +63,7 @@ module.exports.Login = async (req, res) => {
   }
 };
 
-module.exports.Logout = (_req, res) => {
+export const Logout = (_req: Request, res: Response) => {
   res.clearCookie("token", { ...cookieOptions, maxAge: undefined });
   return res.json({ success: true, message: "Logged out successfully." });
 };

@@ -1,5 +1,5 @@
-const jwt = require("jsonwebtoken");
-const { createSecretToken } = require("../Utils/SecretToken");
+import jwt, { type JwtPayload } from "jsonwebtoken";
+import { createSecretToken } from "../Utils/SecretToken";
 
 describe("createSecretToken", () => {
   beforeEach(() => {
@@ -8,15 +8,15 @@ describe("createSecretToken", () => {
 
   it("returns a JWT that contains the user id", () => {
     const token = createSecretToken("user-123");
-    const payload = jwt.verify(token, "test-secret");
+    const payload = jwt.verify(token, "test-secret") as JwtPayload;
 
     expect(payload.id).toBe("user-123");
   });
 
   it("sets a 1 day expiry", () => {
-    const payload = jwt.verify(createSecretToken("user-123"), "test-secret");
+    const payload = jwt.verify(createSecretToken("user-123"), "test-secret") as JwtPayload;
 
-    expect(payload.exp - payload.iat).toBe(24 * 60 * 60);
+    expect(payload.exp! - payload.iat!).toBe(24 * 60 * 60);
   });
 
   it("cannot be verified with a different secret", () => {

@@ -1,0 +1,6 @@
+{
+  // Use the project's TypeScript (5.9) instead of the newer one bundled with VS Code,
+  // so the editor reports the same errors as `npm run typecheck` and CI.
+  "typescript.tsdk": "server/node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true
+}

@@ -1,8 +1,14 @@
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../api";
+import type { User } from "../types";
 
-export default function Home({ user, onLogout }) {
+interface HomeProps {
+  user: User;
+  onLogout: () => void;
+}
+
+export default function Home({ user, onLogout }: HomeProps) {
   const navigate = useNavigate();
   const logout = async () => {
     try {
