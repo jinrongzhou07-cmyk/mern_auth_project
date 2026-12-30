@@ -1,9 +1,15 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
-const userSchema = new mongoose.Schema({
+export interface IUser {
+  username: string;
+  email: string;
+  password: string;
+}
+
+const userSchema = new mongoose.Schema<IUser>({
   username: { type: String, required: true, trim: true, minlength: 2, maxlength: 40 },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   password: { type: String, required: true }
 }, { timestamps: true });
 
-module.exports = mongoose.model("User", userSchema);
+export default mongoose.model<IUser>("User", userSchema);

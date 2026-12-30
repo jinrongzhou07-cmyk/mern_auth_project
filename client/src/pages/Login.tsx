@@ -1,25 +1,30 @@
-import { useState } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import api from "../api";
+import api, { errorMessage } from "../api";
+import type { AuthResponse } from "../types";
 
-export default function Login({ onAuth }) {
+interface LoginProps {
+  onAuth: () => Promise<void>;
+}
+
+export default function Login({ onAuth }: LoginProps) {
   const [form, setForm] = useState({ email: "", password: "" });
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
-  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const change = (e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const submit = async (e) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setBusy(true);
     try {
-      const { data } = await api.post("/login", form);
+      const { data } = await api.post<AuthResponse>("/login", form);
       if (!data.success) throw new Error(data.message);
       toast.success(data.message);
       await onAuth();
       navigate("/");
     } catch (error) {
-      toast.error(error.response?.data?.message || error.message || "Login failed.");
+      toast.error(errorMessage(error, "Login failed."));
     } finally { setBusy(false); }
   };
 

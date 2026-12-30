@@ -1,19 +1,29 @@
+import type { NextFunction, Request, Response } from "express";
+import jwt from "jsonwebtoken";
+import User from "../Models/UserModel";
+import { userVerification } from "../Middlewares/AuthMiddleware";
+
 jest.mock("jsonwebtoken");
-jest.mock("../Models/UserModel", () => ({ findById: jest.fn() }));
+jest.mock("../Models/UserModel", () => ({ __esModule: true, default: { findById: jest.fn() } }));
 
-const jwt = require("jsonwebtoken");
-const User = require("../Models/UserModel");
-const { userVerification } = require("../Middlewares/AuthMiddleware");
+const mockedJwt = jwt as unknown as { verify: jest.Mock };
+const mockedUser = User as unknown as { findById: jest.Mock };
 
-const mockRes = () => {
-  const res = {};
+type MockRes = { status: jest.Mock; json: jest.Mock };
+
+const mockRes = (): MockRes => {
+  const res = {} as MockRes;
   res.status = jest.fn().mockReturnValue(res);
   res.json = jest.fn().mockReturnValue(res);
   return res;
 };
 
+// The middleware only touches a few fields, so plain objects stand in for Express's req/res.
+const run = (req: object, res: MockRes, next: jest.Mock) =>
+  userVerification(req as Request, res as unknown as Response, next as NextFunction);
+
 describe("userVerification middleware", () => {
-  let next;
+  let next: jest.Mock;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -23,7 +33,7 @@ describe("userVerification middleware", () => {
 
   it("returns 401 when no token cookie is present", async () => {
     const res = mockRes();
-    await userVerification({ cookies: {} }, res, next);
+    await run({ cookies: {} }, res, next);
 
     expect(res.status).toHaveBeenCalledWith(401);
     expect(res.json).toHaveBeenCalledWith({ status: false, message: "Not authenticated." });
@@ -32,18 +42,18 @@ describe("userVerification middleware", () => {
 
   it("returns 401 when req.cookies is undefined", async () => {
     const res = mockRes();
-    await userVerification({}, res, next);
+    await run({}, res, next);
 
     expect(res.status).toHaveBeenCalledWith(401);
     expect(next).not.toHaveBeenCalled();
   });
 
   it("returns 401 when the token is invalid or expired", async () => {
-    jwt.verify.mockImplementation(() => {
+    mockedJwt.verify.mockImplementation(() => {
       throw new Error("jwt expired");
     });
     const res = mockRes();
-    await userVerification({ cookies: { token: "bad" } }, res, next);
+    await run({ cookies: { token: "bad" } }, res, next);
 
     expect(res.status).toHaveBeenCalledWith(401);
     expect(res.json).toHaveBeenCalledWith({ status: false, message: "Invalid or expired session." });
@@ -51,12 +61,12 @@ describe("userVerification middleware", () => {
   });
 
   it("returns 401 when the user no longer exists", async () => {
-    jwt.verify.mockReturnValue({ id: "u1" });
-    User.findById.mockReturnValue({ select: jest.fn().mockResolvedValue(null) });
+    mockedJwt.verify.mockReturnValue({ id: "u1" });
+    mockedUser.findById.mockReturnValue({ select: jest.fn().mockResolvedValue(null) });
     const res = mockRes();
-    await userVerification({ cookies: { token: "good" } }, res, next);
+    await run({ cookies: { token: "good" } }, res, next);
 
-    expect(jwt.verify).toHaveBeenCalledWith("good", "test-secret");
+    expect(mockedJwt.verify).toHaveBeenCalledWith("good", "test-secret");
     expect(res.status).toHaveBeenCalledWith(401);
     expect(res.json).toHaveBeenCalledWith({ status: false, message: "User no longer exists." });
     expect(next).not.toHaveBeenCalled();
@@ -64,14 +74,14 @@ describe("userVerification middleware", () => {
 
   it("attaches the user to req and calls next() for a valid token", async () => {
     const user = { username: "alice", email: "alice@example.com" };
-    jwt.verify.mockReturnValue({ id: "u1" });
+    mockedJwt.verify.mockReturnValue({ id: "u1" });
     const select = jest.fn().mockResolvedValue(user);
-    User.findById.mockReturnValue({ select });
-    const req = { cookies: { token: "good" } };
+    mockedUser.findById.mockReturnValue({ select });
+    const req: { cookies: { token: string }; user?: unknown } = { cookies: { token: "good" } };
     const res = mockRes();
-    await userVerification(req, res, next);
+    await run(req, res, next);
 
-    expect(User.findById).toHaveBeenCalledWith("u1");
+    expect(mockedUser.findById).toHaveBeenCalledWith("u1");
     expect(select).toHaveBeenCalledWith("username email");
     expect(req.user).toBe(user);
     expect(next).toHaveBeenCalledTimes(1);
@@ -79,10 +89,10 @@ describe("userVerification middleware", () => {
   });
 
   it("returns 401 when the database lookup throws", async () => {
-    jwt.verify.mockReturnValue({ id: "u1" });
-    User.findById.mockReturnValue({ select: jest.fn().mockRejectedValue(new Error("db down")) });
+    mockedJwt.verify.mockReturnValue({ id: "u1" });
+    mockedUser.findById.mockReturnValue({ select: jest.fn().mockRejectedValue(new Error("db down")) });
     const res = mockRes();
-    await userVerification({ cookies: { token: "good" } }, res, next);
+    await run({ cookies: { token: "good" } }, res, next);
 
     expect(res.status).toHaveBeenCalledWith(401);
     expect(next).not.toHaveBeenCalled();

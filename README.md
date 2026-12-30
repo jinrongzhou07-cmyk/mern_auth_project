@@ -1,6 +1,6 @@
 # MERN JWT Authentication Project
 
-A local MERN authentication app based on the supplied freeCodeCamp guide: MongoDB, Express, React (Create React App), Node.js, bcrypt, JWT, cookies, and protected user verification.
+A local MERN authentication app based on the supplied freeCodeCamp guide: MongoDB, Express, React (Create React App), Node.js, bcrypt, JWT, cookies, and protected user verification. Both the server and the client are written in TypeScript.
 
 ## Requirements
 - Node.js LTS and npm
@@ -15,11 +15,16 @@ npm install
 Copy `.env.example` to `.env` and set a long random `TOKEN_KEY`.
 The default local database URL is `mongodb://127.0.0.1:27017/mern_jwt_auth`.
 
-Start the API:
+Start the API (runs the TypeScript directly with `tsx` and reloads on change):
 ```bash
 npm run dev
 ```
 API: http://localhost:4000
+
+Other server scripts:
+- `npm test` — Jest unit tests (via `ts-jest`)
+- `npm run typecheck` — check types without building
+- `npm run build` then `npm start` — compile to `dist/` and run the compiled server (production)
 
 ## 2. Configure the frontend
 Open a second terminal in `client`:
